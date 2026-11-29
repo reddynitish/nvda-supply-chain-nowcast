@@ -1,0 +1,16 @@
+You are a senior hedge fund alt-data / quant research PM (ex-Point72/Citadel/Millennium-style fundamental-quant pod). A student wants to build ONE portfolio project to get hired into alt-data / quant research / fundamental equity research at a hedge fund. Be brutally honest. Do real web research to verify data sources (as of Nov 2026). Do NOT write code. Do not modify any files.
+
+THE IDEA: "NVDA supply-chain nowcast" — predict NVIDIA Data Center revenue before earnings from three public chokepoints:
+1. Upstream: Taiwan monthly revenue (TWSE/MOPS, published by 10th of month) for TSMC, Foxconn/Hon Hai, Quanta, Wiwynn, Wistron etc. + Taiwan Customs monthly exports for HS 8471 (servers) and 8542 (ICs). Claimed 1-2 month lead, backtestable history.
+2. Midstream: international trade data (UN Comtrade etc.) on AI server flows via Malaysia, Singapore, Thailand, Indonesia, Brazil to flag export-control / diversion risk.
+3. Downstream: hourly scrape of GPU rental prices/availability (H100, H200, B200/Blackwell) on Vast.ai, RunPod, Lambda, TensorDock. No history, so run live and publish a documented pre-registered revenue call before NVDA's next earnings.
+Standards: strict point-in-time data (vintage/publication timestamps), seasonality adjustment, honest out-of-sample tests vs NVDA's reported Data Center revenue, document where data breaks.
+
+ANSWER THESE, concisely, with specifics:
+A. Is this worth building for the goal (getting noticed/hired)? Would a PM be impressed, or is "Taiwan monthly sales → NVDA" already a known/consensus channel check that sell-side publishes for free? What would make it stand out vs. be another student project?
+B. Statistical reality: NVDA DC revenue has only ~10-14 meaningful quarterly datapoints in the AI era (and regime change in 2023). What can honestly be tested? Should the target instead be revenue SURPRISE vs consensus, guidance, or something with more datapoints (e.g. predicting Taiwan suppliers' own monthly revenue / ODM reports, or the monthly prints themselves)? Can the student get free consensus estimates point-in-time?
+C. Data source verification: which are actually free and programmatic? (TWSE/MOPS monthly revenue history & how to get it point-in-time; Taiwan customs/MOF trade stats API & HS granularity e.g. 847150, 847180, 847330, 854231; UN Comtrade free API limits & lag; US Census trade API imports from Taiwan/Mexico HS 8471.50; Vast.ai public API; RunPod GraphQL; Lambda; TensorDock; Shadeform; any existing GPU price index like SemiAnalysis/Ornn/Silicon Data). Flag any that are dead, paywalled, or misleading.
+D. Biggest holes / ways it fails (e.g. Mexico server assembly route, revenue recognition timing, Taiwan revenue mixes non-NVDA, GPU rental marketplaces are tiny & noisy & not representative of hyperscaler supply, Blackwell transition confounds).
+E. If you'd change the project, propose the sharpest version, OR 1-2 better alternative ideas for the same goal (alt-data nowcasting a company KPI with free public data and real backtestable history). Rank.
+F. A concrete 4-6 week build plan for one person, with the deliverables a hiring PM would actually read (one-pager? research note? repo?).
+Keep total answer under ~1200 words. Cite URLs for data source claims.

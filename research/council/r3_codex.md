@@ -1,0 +1,9 @@
+**8/10. Three blockers to fix in the specification before building:**
+
+1. **Pre-registration and schedule conflict.** NVDA v1 publishes Dec 4, but its bridge is built Dec 21–31. Freeze its formula, supplier weights, transformations, training window and interval method before Dec 4—or label v1 explicitly as guidance-only. Later model development cannot retrospectively become the pre-registered method behind v1.
+
+2. **February timing is not secured.** Taiwan’s official holiday runs **Feb 4–10, 2027**; historical fifth-of-month releases do not establish that cycle’s earliest release. Feb 4 publication could therefore be late if companies advance announcements. Likewise, “all January prints are in” by Feb 11 is unverified. Check company calendars, publish before the earliest confirmed release, and make the final NVDA call conditional on actual receipt of required prints. Start snapshots **Dec 1**, extending beyond the 10th when necessary. [Official calendar](https://www.dgpa.gov.tw/information?fr=ev22548C0701M03&pid=12983&uid=82)
+
+3. **Customs interpretation overclaims identification.** HS 847150 covers processing units; it does not identify AI servers or establish consistent physical server counts. Higher declared value per item cannot establish that AI racks replaced ordinary servers. Replace that causal claim with “processing-unit import value and declared quantities,” and specify exact comparison periods behind 10×/1.3×. Existing caveats do not repair the headline. [HS coverage](https://www.wto.org/english/res_e/reser_e/ersd202609_e.pdf)
+
+**One improvement:** Pre-register T2 information horizons separately: Dec/Jan calls use partial supplier-quarter observations; February uses substantially fuller observations. Match historical evaluation to each horizon. Otherwise February’s information advantage can masquerade as model improvement.

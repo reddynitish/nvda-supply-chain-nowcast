@@ -1,0 +1,17 @@
+[project]
+name = "nvda-supply-chain-nowcast"
+version = "0.1.0"
+description = "Point-in-time nowcasts of Taiwan AI-supplier monthly sales and NVIDIA revenue, with a public pre-registered forecast ledger."
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "holidays>=0.60",
+    "opentimestamps-client>=0.7",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

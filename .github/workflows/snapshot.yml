@@ -1,0 +1,30 @@
+name: snapshot-and-score
+
+# Captures the TWSE monthly revenue table twice a day during reporting season (1st-16th),
+# records first-observed times, upgrades OpenTimestamps proofs, and rescores the ledger.
+on:
+  schedule:
+    - cron: "0 1,9 1-16 * *"   # 09:00 and 17:00 Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run python -m nowcast snapshot
+      - run: uv run python -m nowcast score --refresh || true
+      - run: |
+          for f in ledger/*.ots; do [ -e "$f" ] && uv run ots upgrade "$f" || true; done
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots data/first_observed.json ledger || true
+          git diff --cached --quiet || git commit -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
