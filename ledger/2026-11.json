@@ -1,0 +1,151 @@
+{
+  "ledger_cycle": "2026-11",
+  "committed_at_utc": "2026-11-29T22:36:11Z",
+  "deadline_utc": "2026-12-04T12:00:00Z",
+  "code_commit": "32de1f5455701f48f915a0d8bd6caf3ce8880c97",
+  "prereg": "PREREG.md (see git history at code_commit)",
+  "input_data_sha256": "163599e73bcf2d6957d7e59e029eaecaba3fcd1acce8fbe2b01465eb796f6e8e",
+  "taiwan_forecasts": [
+    {
+      "stock_id": "2330",
+      "company": "TSMC",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 560915889739,
+      "lo80": 506325514815,
+      "hi80": 656736777850,
+      "baselines": {
+        "seasonal_naive": 343613802000,
+        "last_month": 586890319000,
+        "sn_mom3": 536091029578
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "2382",
+      "company": "Quanta",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 383813913474,
+      "lo80": 315276429856,
+      "hi80": 466881847441,
+      "baselines": {
+        "seasonal_naive": 192946811000,
+        "last_month": 353250414000,
+        "sn_mom3": 417021790599
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "6669",
+      "company": "Wiwynn",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 167907920303,
+      "lo80": 149682740305,
+      "hi80": 219328274624,
+      "baselines": {
+        "seasonal_naive": 96885487000,
+        "last_month": 165131828000,
+        "sn_mom3": 170730682521
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "3231",
+      "company": "Wistron",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 500370869311,
+      "lo80": 451775767964,
+      "hi80": 688191055827,
+      "baselines": {
+        "seasonal_naive": 280624451000,
+        "last_month": 402614772000,
+        "sn_mom3": 621862445859
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "2376",
+      "company": "Gigabyte",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 67531208201,
+      "lo80": 54437508560,
+      "hi80": 88531136290,
+      "baselines": {
+        "seasonal_naive": 30729748000,
+        "last_month": 67036128000,
+        "sn_mom3": 68029944705
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "2356",
+      "company": "Inventec",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 78635092658,
+      "lo80": 68865312517,
+      "hi80": 94102793763,
+      "baselines": {
+        "seasonal_naive": 52156348000,
+        "last_month": 79966204000,
+        "sn_mom3": 77326138895
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": true,
+      "already_published_at_commit": false
+    },
+    {
+      "stock_id": "2317",
+      "company": "Hon Hai",
+      "target_period": "2026-11",
+      "currency": "TWD",
+      "model": "blend",
+      "point": 1262944247601,
+      "lo80": 1084103065901,
+      "hi80": 1516819840142,
+      "baselines": {
+        "seasonal_naive": 844275843000,
+        "last_month": 1305319612000,
+        "sn_mom3": 1221944539777
+      },
+      "last_known_period": "2026-10",
+      "in_nvda_composite": false,
+      "already_published_at_commit": false
+    }
+  ],
+  "nvda": {
+    "target_quarter": "FY27Q4",
+    "type": "baseline-only (guide midpoint x (1 + expanding median AI-era beat))",
+    "guide_mid_usd": 130000000000.0,
+    "guide_pm_pct": 3.0,
+    "guide_source_accession": "0001045810-26-000088",
+    "n_quarters": 15,
+    "median_beat_pct": 0.0714285714285714,
+    "point_usd": 139285714285.7143,
+    "lo80_usd": 134911111111.1111,
+    "hi80_usd": 147225000000.0,
+    "version": "v1",
+    "unit": "USD"
+  },
+  "notes": "Intervals: empirical 80% from the last 36 pseudo-real-time log errors of the primary model. Any forecast whose target print was public before committed_at_utc is VOID (PREREG.md)."
+}
