@@ -1,0 +1,41 @@
+name: forecast
+
+# Publishes the monthly ledger well before each deadline (PREREG.md section 3):
+#  - the 3rd of each month, 12:00 UTC -> forecasts for the previous month's prints (deadline: the 4th, 12:00 UTC)
+#  - Jan 30, 12:00 UTC -> forecasts for the January prints (Lunar New Year cycle, deadline Jan 31)
+# The CLI refuses to overwrite an existing ledger file or to publish after the deadline.
+on:
+  schedule:
+    - cron: "0 12 3 * *"
+    - cron: "0 12 30 1 *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target period YYYY-MM (blank = automatic)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: pick target
+        id: t
+        run: |
+          if [ -n "${{ github.event.inputs.target }}" ]; then T="${{ github.event.inputs.target }}";
+          elif [ "$(date -u +%d)" -ge 28 ]; then T="$(date -u +%Y-%m)";
+          else T="$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)"; fi
+          echo "target=$T" >> "$GITHUB_OUTPUT"
+      - run: uv run python -m nowcast forecast --target ${{ steps.t.outputs.target }}
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ledger
+          git diff --cached --quiet || git commit -m "Ledger: forecasts for ${{ steps.t.outputs.target }} prints"
+          git push
