@@ -63,6 +63,17 @@ def finmind_monthly(stock_id: str, refresh: bool = False) -> list[dict]:
     return rows
 
 
+def usd_twd_monthly(refresh: bool = False) -> dict[str, float]:
+    """Monthly average TWD per USD (Frankfurter v2, ECB-derived daily rates). Key 'YYYY-MM'."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    url = f"https://api.frankfurter.dev/v2/rates?base=USD&quotes=TWD&from=2018-10-01&to={today}"
+    rec = cached_json("frankfurter_usd_twd", url, refresh=refresh)
+    by_month: dict[str, list[float]] = {}
+    for x in rec["payload"]:
+        by_month.setdefault(x["date"][:7], []).append(x["rate"])
+    return {m: sum(v) / len(v) for m, v in by_month.items()}
+
+
 def twse_monthly_snapshot() -> dict:
     """Latest-month revenue table for all TWSE-listed companies (no history)."""
     url = "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"

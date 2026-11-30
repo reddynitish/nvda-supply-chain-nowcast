@@ -37,8 +37,13 @@ def assumed_knowledge_ts(period: str, extra_delay_days: int = 0) -> datetime:
     return datetime(d.year, d.month, d.day, 23, 59, tzinfo=TAIPEI).astimezone(timezone.utc)
 
 
+DEADLINE_OVERRIDES = {"2027-01": datetime(2027, 1, 31, 12, 0, tzinfo=timezone.utc)}  # Lunar New Year cycle
+
+
 def forecast_as_of(target_period: str) -> datetime:
-    """Commit time for forecasting `target_period`: the 4th of the following month, 12:00 UTC."""
+    """Commit time for forecasting `target_period`: the 4th of the following month, 12:00 UTC (PREREG exceptions apply)."""
+    if target_period in DEADLINE_OVERRIDES:
+        return DEADLINE_OVERRIDES[target_period]
     y, m = next_month(target_period)
     return datetime(y, m, 4, 12, 0, tzinfo=timezone.utc)
 

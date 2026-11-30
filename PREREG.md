@@ -77,4 +77,57 @@ Let `y[t]` be monthly revenue.
 - UN Comtrade data is used only for a descriptive exhibit, never as a model input, because only the latest vintage exists.
 
 ## Amendments
-_None yet._
+
+### Amendment 1 — 2026-11-29 (applies to ledger cycle 2026-12 and later; v1 in `ledger/2026-11.json` is unchanged)
+
+**1. What was explored before this was frozen.** This is not a blind specification. On 2026-11-29, these were compared on the 11 AI-era quarters FY25Q1–FY27Q3, each scored with an expanding window that uses only earlier beats:
+- correlations of the NVDA beat with supplier growth (raw, minus guided growth, and versus the T1 `blend` forecast) for each name and the composite, at h = 1, 2, 3 months;
+- one-quarter and two-quarter leads;
+- zero-parameter level models in TWD and in USD;
+- a 50/50 blend;
+- expanding vs. trailing-4 and trailing-6 median beats.
+
+Exploratory script: `research/explore_t2.py`.
+
+Findings:
+- Supplier–beat correlations flip sign across names and horizons. In raw form they are dominated by a time trend: beats shrank as supplier growth rose.
+- No supplier-based model beat a guidance-based baseline. Full table: `results/nvda_backtest.csv`.
+
+  | Model | MAE, h=3 |
+  |---|---|
+  | guide midpoint | 5.5% |
+  | B-exp (v1) | 3.2% |
+  | **B-t4** | **2.2%** |
+  | supplier-implied | 7.4% |
+  | 50/50 blend | 3.8% |
+
+- B-exp over-forecast in 10 of 11 quarters, because beats decayed from +10–23% in FY24 to +3–7% since FY26.
+
+Because the trailing-4 choice was made after seeing these results, its 2.2% is **in-sample**. Only live calls test it.
+
+**2. Frozen definitions** (code: `nowcast/nvda.py`, functions `supplier_call` and `history`):
+- **B-t4 (primary point, v2 and v3):** guide midpoint × exp(median of the last 4 AI-era log beats).
+- **Supplier-implied (shadow):** NVDA revenue(q−1) × the USD composite revenue over the first *h* months of quarter q ÷ the same over the first *h* months of q−1.
+  - Composite = the 6 NVDA-composite names (Hon Hai excluded), converted to USD at the Frankfurter monthly-average USD/TWD rate.
+  - Fiscal months: Q1 = Feb–Apr, Q2 = May–Jul, Q3 = Aug–Oct, Q4 = Nov–Jan.
+  - USD was chosen on theory (suppliers invoice in USD; NVDA reports in USD), even though TWD scored better in exploration (2.5% vs. 3.3% blended against B-exp).
+- **blend50 (shadow):** the geometric mean of B-t4 and the supplier-implied forecast. Equal weights, not fitted.
+- **h** = the number of leading months of the target quarter for which every composite name's print is known at commit time, using the §3 point-in-time rule.
+- **Interval:** the 10th and 90th percentiles of B-t4's historical signed log errors, using quarters whose actuals were public before the commit. No interval is reported if fewer than 8 such quarters exist.
+
+**3. Versions and timing:**
+- **v2:** an interim call, included in every monthly ledger file from cycle 2026-12 on.
+- **v3:** the final call, written by `python -m nowcast nvda-final` to `ledger/nvda-<quarter>-final.json` and OpenTimestamped.
+  - It is written at the first run after h = 3 (all three months in from every composite name) and therefore before NVIDIA's earnings release.
+  - CI tries it twice daily on the 1st–16th. After NVIDIA reports, the target rolls to the next quarter, so a late final call is impossible by construction.
+
+**4. Scoring and success:**
+- Each call's |log error| vs. the actual is reported for the guide midpoint, B-exp, B-t4, supplier-implied and blend50.
+- **Pre-stated tests, from FY27Q4 on:**
+  - (a) B-t4 beats B-exp and the guide midpoint;
+  - (b) the supplier shadow models beat B-t4.
+
+  A single quarter is an anecdote; results accumulate quarter by quarter in `ledger/SCORES.md`. A finding of "supplier data adds nothing beyond guidance" is reported as such.
+
+**5. Other changes:**
+- The Lunar New Year deadline in §3 (2027-01-31 12:00 UTC) is now enforced in code (`pit.DEADLINE_OVERRIDES`). Before this, the code computed the default Feb 4 deadline for the January 2027 cycle.

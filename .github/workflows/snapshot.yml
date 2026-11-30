@@ -18,6 +18,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
       - run: uv run python -m nowcast snapshot
+      - run: uv run python -m nowcast nvda-final || true   # v3: writes once the quarter's supplier prints are all in
       - run: uv run python -m nowcast score --refresh || true
       - run: |
           for f in ledger/*.ots; do [ -e "$f" ] && uv run ots upgrade "$f" || true; done

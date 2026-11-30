@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import NVDA_COMPOSITE, UNIVERSE, sources
 from .models import MODELS, PRIMARY, backtest, forecast_one, interval
-from .nvda import baseline_call
+from .nvda import baseline_call, history, supplier_call
 from .pit import forecast_as_of, next_month
 
 ROOT = sources.ROOT
@@ -65,6 +65,33 @@ def cmd_backtest(args) -> None:
         if r["company"] == "ALL":
             print(r)
     print(f"wrote {RESULTS / 'backtest_summary.csv'}")
+    _nvda_backtest()
+
+
+def _supplier_inputs(refresh: bool = False):
+    rows = {sid: sources.finmind_monthly(sid, refresh=refresh) for sid in NVDA_COMPOSITE}
+    return rows, sources.usd_twd_monthly(refresh=refresh)
+
+
+def _nvda_backtest() -> None:
+    """Expanding-window NVDA evaluation at each supplier horizon h (PREREG.md, Amendment 1)."""
+    releases = sources.nvda_earnings()
+    rows, fx = _supplier_inputs()
+    sup = {sid: {r["period"]: r["revenue"] for r in v} for sid, v in rows.items()}
+    out = []
+    for h in range(4):
+        for r in history(releases, sup, fx, h):
+            out.append({"h": h, **{k: (round(100 * v, 2) if k.startswith("err_") else v) for k, v in r.items()}})
+    keys = sorted({k for r in out for k in r}, key=lambda k: (not k in ("h", "fiscal_quarter", "actual_published_utc"), k))
+    with open(RESULTS / "nvda_backtest.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader()
+        w.writerows(out)
+    for h in range(4):
+        hr = [r for r in out if r["h"] == h]
+        maes = {k[4:]: round(statistics.mean(abs(r[k]) for r in hr), 2) for k in keys if k.startswith("err_") and k in hr[0]}
+        print(f"NVDA h={h} n={len(hr)} MAE%: {maes}")
+    print(f"wrote {RESULTS / 'nvda_backtest.csv'}")
 
 
 def cmd_forecast(args) -> None:
@@ -96,9 +123,13 @@ def cmd_forecast(args) -> None:
         })
 
     releases = sources.nvda_earnings(refresh=True)
-    nvda = baseline_call(releases, now)
-    nvda_out = {k: v for k, v in nvda.items() if k != "history"}
-    nvda_out.update({"version": "v1" if target == "2026-11" else "see PREREG", "unit": "USD"})
+    if target == "2026-11":  # v1, frozen before Amendment 1
+        nvda = baseline_call(releases, now)
+        nvda_out = {k: v for k, v in nvda.items() if k != "history"} | {"version": "v1"}
+    else:
+        rows, fx = _supplier_inputs(refresh=True)
+        nvda = nvda_out = supplier_call(releases, rows, fx, now)
+    nvda_out["unit"] = "USD"
 
     fingerprint = hashlib.sha256(json.dumps(rows_all, sort_keys=True).encode()).hexdigest()
     rec = {
@@ -119,10 +150,50 @@ def cmd_forecast(args) -> None:
     for x in fcs:
         print(f"  {x['company']:9s} {x['point'] / 1e9:8.1f}B TWD  [{x['lo80'] / 1e9:.1f}, {x['hi80'] / 1e9:.1f}]"
               + ("  ** ALREADY PUBLISHED -> VOID" if x["already_published_at_commit"] else ""))
-    print(f"  NVDA {nvda['target_quarter']}: ${nvda['point_usd'] / 1e9:.1f}B "
-          f"[{nvda['lo80_usd'] / 1e9:.1f}, {nvda['hi80_usd'] / 1e9:.1f}] (guide ${nvda['guide_mid_usd'] / 1e9:.1f}B)")
+    _print_nvda(nvda)
     if not args.no_stamp:
-        subprocess.run([str(Path(sys.executable).parent / "ots"), "stamp", str(out)], check=False)
+        _stamp(out)
+
+
+def _print_nvda(nvda: dict) -> None:
+    band = f"[{nvda['lo80_usd'] / 1e9:.1f}, {nvda['hi80_usd'] / 1e9:.1f}]" if nvda.get("lo80_usd") else "[no band]"
+    print(f"  NVDA {nvda['version']} {nvda['target_quarter']}: ${nvda['point_usd'] / 1e9:.1f}B {band} "
+          f"(guide ${nvda['guide_mid_usd'] / 1e9:.1f}B)")
+    for k, v in nvda.get("components_usd", {}).items():
+        print(f"    {k:10s} ${v / 1e9:.1f}B")
+
+
+def _stamp(path: Path) -> None:
+    subprocess.run([str(Path(sys.executable).parent / "ots"), "stamp", str(path)], check=False)
+
+
+def cmd_nvda_final(args) -> None:
+    """v3: the dated final NVDA call, once all 3 months of the quarter are in from every composite supplier.
+
+    Safe to run repeatedly (CI does): it refuses if the file exists or the quarter is not complete. After
+    NVIDIA reports, the target rolls to the next quarter, which cannot be complete yet, so it cannot run late.
+    """
+    now = _now()
+    rows, fx = _supplier_inputs(refresh=True)
+    try:
+        nvda = supplier_call(sources.nvda_earnings(refresh=True), rows, fx, now, final=True)
+    except ValueError as e:
+        print(f"no final call: {e}")
+        return
+    out = LEDGER / f"nvda-{nvda['target_quarter']}-final.json"
+    if out.exists():
+        print(f"{out} exists; nothing to do")
+        return
+    rec = {"committed_at_utc": _iso(now), "code_commit": _git_sha(),
+           "prereg": "PREREG.md Amendment 1 (see git history at code_commit)",
+           "input_data_sha256": hashlib.sha256(json.dumps([rows, fx], sort_keys=True).encode()).hexdigest(),
+           "nvda": nvda | {"unit": "USD"}}
+    LEDGER.mkdir(exist_ok=True)
+    out.write_text(json.dumps(rec, indent=2) + "\n")
+    print(f"wrote {out}")
+    _print_nvda(nvda)
+    if not args.no_stamp:
+        _stamp(out)
 
 
 def _shift(period: str, k: int) -> str:
@@ -181,8 +252,29 @@ def cmd_score(args) -> None:
     for k, v in tally.items():
         if v:
             lines.append(f"- {k}: {100 * statistics.mean(v):.1f}% (n={len(v)})")
+    lines += _score_nvda(args.refresh)
     (LEDGER / "SCORES.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[-6:]))
+
+
+def _score_nvda(refresh: bool) -> list[str]:
+    actual = {r["fiscal_quarter"]: r for r in sources.nvda_earnings(refresh=refresh)}
+    lines = ["", "## NVIDIA calls", "",
+             "| File | Version | Quarter | Point ($B) | Actual ($B) | Error % | Errors of components % |",
+             "|---|---|---|---|---|---|---|"]
+    for path in sorted(LEDGER.glob("*.json")):
+        nv = json.loads(path.read_text()).get("nvda")
+        if not nv:
+            continue
+        a = actual.get(nv["target_quarter"])
+        if not a:
+            lines.append(f"| {path.name} | {nv['version']} | {nv['target_quarter']} | {nv['point_usd'] / 1e9:.1f} | pending | | |")
+            continue
+        err = lambda x: f"{100 * math.log(x / a['revenue_usd']):+.1f}"  # noqa: E731
+        comps = ", ".join(f"{k} {err(v)}" for k, v in nv.get("components_usd", {}).items())
+        lines.append(f"| {path.name} | {nv['version']} | {nv['target_quarter']} | {nv['point_usd'] / 1e9:.1f} | "
+                     f"{a['revenue_usd'] / 1e9:.1f} | {err(nv['point_usd'])} | {comps} |")
+    return lines
 
 
 def main() -> None:
@@ -196,6 +288,9 @@ def main() -> None:
     f.add_argument("--no-stamp", action="store_true")
     f.set_defaults(fn=cmd_forecast)
     sub.add_parser("snapshot").set_defaults(fn=cmd_snapshot)
+    nf = sub.add_parser("nvda-final", help="v3 final NVDA call once the quarter's supplier prints are all in")
+    nf.add_argument("--no-stamp", action="store_true")
+    nf.set_defaults(fn=cmd_nvda_final)
     s = sub.add_parser("score")
     s.add_argument("--refresh", action="store_true")
     s.set_defaults(fn=cmd_score)

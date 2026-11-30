@@ -14,3 +14,9 @@ Error = log(forecast / actual), shown in %. VOID = the print was public before t
 
 ## Running mean absolute error (scored forecasts only)
 
+
+## NVIDIA calls
+
+| File | Version | Quarter | Point ($B) | Actual ($B) | Error % | Errors of components % |
+|---|---|---|---|---|---|---|
+| 2026-11.json | v1 | FY27Q4 | 139.3 | pending | | |
