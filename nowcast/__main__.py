@@ -112,6 +112,11 @@ def cmd_forecast(args) -> None:
         f = forecast_one(rows, target)
         hist_errs = [r[f"err_{PRIMARY}"] for r in backtest(rows, start="2019-01", end=_shift(target, -1))
                      if r[f"err_{PRIMARY}"] is not None]
+        if f[PRIMARY] is None:  # a required input month is missing: record it, never crash the whole ledger
+            print(f"  {name}: missing input months; no forecast")
+            fcs.append({"stock_id": sid, "company": name, "target_period": target, "point": None,
+                        "status": "no forecast: missing input", "last_known_period": f["last_known_period"]})
+            continue
         lo, hi = interval(hist_errs, f[PRIMARY])
         fcs.append({
             "stock_id": sid, "company": name, "target_period": target, "currency": "TWD",
@@ -147,7 +152,7 @@ def cmd_forecast(args) -> None:
     LEDGER.mkdir(exist_ok=True)
     out.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {out}")
-    for x in fcs:
+    for x in (x for x in fcs if x["point"]):
         print(f"  {x['company']:9s} {x['point'] / 1e9:8.1f}B TWD  [{x['lo80'] / 1e9:.1f}, {x['hi80'] / 1e9:.1f}]"
               + ("  ** ALREADY PUBLISHED -> VOID" if x["already_published_at_commit"] else ""))
     _print_nvda(nvda)
@@ -227,6 +232,9 @@ def cmd_score(args) -> None:
         rec = json.loads(path.read_text())
         committed = datetime.fromisoformat(rec["committed_at_utc"].replace("Z", "+00:00"))
         for fc in rec["taiwan_forecasts"]:
+            if fc["point"] is None:
+                lines.append(f"| {rec['ledger_cycle']} | {fc['company']} | none | | | | | | {fc['status']} |")
+                continue
             rows = sources.finmind_monthly(fc["stock_id"], refresh=args.refresh)
             act = next((r for r in rows if r["period"] == fc["target_period"]), None)
             obs = seen.get(f"{fc['stock_id']}:{fc['target_period']}")
