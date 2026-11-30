@@ -65,3 +65,20 @@ def test_primary_is_trailing_median_beat():
     # Every beat is 1.10/1.05 - 1, so B-t4 = guide * 1.10/1.05.
     assert call["method"] == "b_t4"
     assert call["point_usd"] == pytest.approx(RELEASES[-1]["guide_mid_usd"] * 1.10 / 1.05)
+
+
+def test_final_call_refuses_after_cutoff():
+    # FY26Q1 = Feb-Apr 2025; all months known by May 12, cutoff May 15.
+    ok = supplier_call(RELEASES, _supplier("2025-04"), FX, datetime(2025, 5, 13, tzinfo=timezone.utc), final=True)
+    assert ok["version"] == "v3" and ok["supplier_months_known"] == 3
+    with pytest.raises(ValueError):
+        supplier_call(RELEASES, _supplier("2025-04"), FX, datetime(2025, 5, 16, tzinfo=timezone.utc), final=True)
+
+
+def test_extra_week_scales_supplier_shadow():
+    import math
+    from nowcast.nvda import _components
+    sup = {"X": {m: 1.0 for m in fq_months("FY27Q4") + fq_months("FY27Q3")}}
+    fx = {m: 30.0 for m in sup["X"]}
+    c = _components("FY27Q4", 100.0, 110.0, [0.05] * 4, sup, fx, 3)
+    assert math.exp(c["supplier"]) == pytest.approx(100.0 * 14 / 13)

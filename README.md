@@ -2,7 +2,7 @@
 
 Public, pre-registered forecasts of Taiwan AI-hardware suppliers' monthly sales (TSMC, Quanta, Wiwynn, Wistron, Gigabyte, Inventec, Hon Hai), published **before** each company reports. They feed a dated call on NVIDIA's quarterly revenue against its own guidance.
 
-Every forecast is timestamped with [OpenTimestamps](https://opentimestamps.org) (anchored to Bitcoin), so the dates can't be backfilled. Misses are published as prominently as hits.
+Every forecast is timestamped with [OpenTimestamps](https://opentimestamps.org) (anchored to Bitcoin). Anyone can check that a file existed before its deadline with `ots verify`. Misses are published as prominently as hits.
 
 - **Rules, frozen in advance:** [`PREREG.md`](PREREG.md)
 - **Forecasts:** [`ledger/`](ledger/)
@@ -32,11 +32,11 @@ The model was selected on 2019–2022 only. Live results: see [`ledger/SCORES.md
 |---|---|
 | Guide midpoint | 5.5% |
 | Guide × (1 + median of all past beats) (v1) | 3.2% |
-| **Guide × (1 + median of last 4 beats) (B-t4, primary from v2)** | **2.2%** (in-sample choice) |
+| Guide × (1 + median of last 4 beats) (B-t4, primary from v2) | 2.2% (in-sample choice) |
 | Supplier-implied, full quarter (shadow) | 7.4% |
 | 50/50 blend of B-t4 and supplier (shadow) | 3.8% |
 
-**Headline finding so far:** monthly supplier revenue did *not* improve on NVIDIA's own guidance. Most of the edge comes from modeling how its beat has shrunk. The supplier models stay in the ledger as shadow forecasts, so the live record can overturn this. Details: [`PREREG.md`](PREREG.md), Amendment 1.
+**Headline finding so far:** the aggregate supplier-revenue models tested here did *not* improve on NVIDIA's own guidance over 11 quarters. That is a narrow null: the composite includes non-NVIDIA business. B-t4 is an in-sample choice that only the live record can validate. The supplier models stay in the ledger as shadow forecasts, so the live record can overturn this. Details: [`PREREG.md`](PREREG.md), Amendment 1.
 
 ## Data (free, no signup, no API keys)
 - FinMind `TaiwanStockMonthRevenue`: monthly revenue history

@@ -33,6 +33,7 @@ jobs:
           echo "target=$T" >> "$GITHUB_OUTPUT"
       - run: uv run python -m nowcast forecast --target ${{ steps.t.outputs.target }}
       - name: commit
+        if: always()   # push the ledger even if timestamping failed; the red job flags it
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

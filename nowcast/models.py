@@ -37,9 +37,9 @@ def predict(series: dict[str, float], target: str) -> dict[str, float | None]:
     return {"seasonal_naive": sn, "last_month": lm, "sn_mom3": mom, "blend": blend}
 
 
-def forecast_one(rows: list[dict], target: str, extra_delay_days: int = 0) -> dict:
-    """Forecast `target` using only rows known at the target's commit time."""
-    known = known_as_of(rows, forecast_as_of(target), extra_delay_days)
+def forecast_one(rows: list[dict], target: str, extra_delay_days: int = 0, as_of=None) -> dict:
+    """Forecast `target` using only rows known at `as_of` (default: the target's commit deadline)."""
+    known = known_as_of(rows, as_of or forecast_as_of(target), extra_delay_days)
     s = _series(known)
     out = predict(s, target)
     out["last_known_period"] = max(s) if s else None

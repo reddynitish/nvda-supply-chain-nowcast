@@ -14,7 +14,7 @@ from pathlib import Path
 from . import NVDA_COMPOSITE, UNIVERSE, sources
 from .models import MODELS, PRIMARY, backtest, forecast_one, interval
 from .nvda import baseline_call, history, supplier_call
-from .pit import forecast_as_of, next_month
+from .pit import assumed_knowledge_ts, forecast_as_of, next_month
 
 ROOT = sources.ROOT
 LEDGER = ROOT / "ledger"
@@ -68,8 +68,19 @@ def cmd_backtest(args) -> None:
     _nvda_backtest()
 
 
+def _rows(sid: str, refresh: bool = False) -> list[dict]:
+    """FinMind rows, with knowledge_ts = min(our first TWSE observation, the assumed rule) where we saw the print."""
+    seen = json.loads(FIRST_OBSERVED.read_text()) if FIRST_OBSERVED.exists() else {}
+    rows = sources.finmind_monthly(sid, refresh=refresh)
+    for r in rows:
+        obs = seen.get(f"{sid}:{r['period']}")
+        if obs:
+            r["knowledge_ts"] = min(obs["first_observed_utc"], _iso(assumed_knowledge_ts(r["period"])))
+    return rows
+
+
 def _supplier_inputs(refresh: bool = False):
-    rows = {sid: sources.finmind_monthly(sid, refresh=refresh) for sid in NVDA_COMPOSITE}
+    rows = {sid: _rows(sid, refresh=refresh) for sid in NVDA_COMPOSITE}
     return rows, sources.usd_twd_monthly(refresh=refresh)
 
 
@@ -106,10 +117,10 @@ def cmd_forecast(args) -> None:
 
     rows_all, fcs = {}, []
     for sid, name in UNIVERSE.items():
-        rows = sources.finmind_monthly(sid, refresh=True)
+        rows = _rows(sid, refresh=True)
         rows_all[sid] = rows
         published = [r for r in rows if r["period"] == target]
-        f = forecast_one(rows, target)
+        f = forecast_one(rows, target, as_of=min(now, as_of))  # filter at the actual commit time
         hist_errs = [r[f"err_{PRIMARY}"] for r in backtest(rows, start="2019-01", end=_shift(target, -1))
                      if r[f"err_{PRIMARY}"] is not None]
         if f[PRIMARY] is None:  # a required input month is missing: record it, never crash the whole ledger
@@ -169,7 +180,8 @@ def _print_nvda(nvda: dict) -> None:
 
 
 def _stamp(path: Path) -> None:
-    subprocess.run([str(Path(sys.executable).parent / "ots"), "stamp", str(path)], check=False)
+    # check=True: a missing timestamp must fail the run loudly (CI still pushes the file, then goes red).
+    subprocess.run([str(Path(sys.executable).parent / "ots"), "stamp", str(path)], check=True)
 
 
 def cmd_nvda_final(args) -> None:
@@ -238,13 +250,17 @@ def cmd_score(args) -> None:
             rows = sources.finmind_monthly(fc["stock_id"], refresh=args.refresh)
             act = next((r for r in rows if r["period"] == fc["target_period"]), None)
             obs = seen.get(f"{fc['stock_id']}:{fc['target_period']}")
-            if act is None and obs:
-                act = {"revenue": obs["revenue"], "create_time": None}
+            if obs:  # score against the first print we observed, not a later revised value
+                act = {"revenue": obs["revenue"], "create_time": act and act.get("create_time")}
             if act is None:
                 lines.append(f"| {rec['ledger_cycle']} | {fc['company']} | {fc['point'] / 1e9:.1f} | pending | | | | | pending |")
                 continue
-            release_dates = [d for d in (act.get("create_time"), obs and obs["first_observed_utc"][:10]) if d]
-            void = fc["already_published_at_commit"] or any(d < committed.strftime("%Y-%m-%d") for d in release_dates)
+            # Void if any evidence shows the print public at or before commit. Full timestamps where we have them;
+            # date-only FinMind create_time is treated conservatively (same day counts as before).
+            seen_before = obs and datetime.fromisoformat(obs["first_observed_utc"].replace("Z", "+00:00")) <= committed
+            ct = act.get("create_time")
+            void = bool(fc["already_published_at_commit"] or seen_before
+                        or (ct and ct[:10] <= committed.strftime("%Y-%m-%d")))
             errs = {"blend": math.log(fc["point"] / act["revenue"])}
             for k, v in fc["baselines"].items():
                 errs[k] = math.log(v / act["revenue"])

@@ -119,7 +119,7 @@ Because the trailing-4 choice was made after seeing these results, its 2.2% is *
 - **v2:** an interim call, included in every monthly ledger file from cycle 2026-12 on.
 - **v3:** the final call, written by `python -m nowcast nvda-final` to `ledger/nvda-<quarter>-final.json` and OpenTimestamped.
   - It is written at the first run after h = 3 (all three months in from every composite name) and therefore before NVIDIA's earnings release.
-  - CI tries it twice daily on the 1st–16th. After NVIDIA reports, the target rolls to the next quarter, so a late final call is impossible by construction.
+  - CI tries it twice daily on the 1st–16th. (Amendment 2 adds a hard date cutoff; the earlier claim that a late call was "impossible by construction" was too strong.)
 
 **4. Scoring and success:**
 - Each call's |log error| vs. the actual is reported for the guide midpoint, B-exp, B-t4, supplier-implied and blend50.
@@ -131,3 +131,21 @@ Because the trailing-4 choice was made after seeing these results, its 2.2% is *
 
 **5. Other changes:**
 - The Lunar New Year deadline in §3 (2027-01-31 12:00 UTC) is now enforced in code (`pit.DEADLINE_OVERRIDES`). Before this, the code computed the default Feb 4 deadline for the January 2027 cycle.
+
+### Amendment 2 — 2026-11-29 (same day; no cycle had been committed under Amendment 1)
+Fixes found by an external review (Codex, Gemini) of Amendment 1. Re-run: B-t4 2.17%, B-exp 3.20%, supplier 7.38%, blend50 3.79% at h=3.
+1. **Beat medians** are taken on percentage beats, as v1 does. Amendment 1's code used log beats, which differs when n is even. So B-t4 = guide × (1 + median of the last 4 beats).
+2. **14-week quarter:** the supplier-implied shadow is multiplied by weeks(q)/weeks(q−1). FY27Q4 has 14 weeks; all others have 13. Three calendar months of supplier revenue don't see NVIDIA's extra week.
+3. **v3 cutoff:** `nvda-final` refuses after the 15th of the month following the quarter's last month. NVIDIA has never reported before the 16th of that month in the sample (earliest: 2022-02-16). If a composite supplier is late, there is no v3 for that quarter, and that is reported.
+4. **Verified availability:** where our TWSE snapshot saw a print, its `knowledge_ts` = min(first observed, §3 rule), for both T1 and T2. T1 filters at the actual commit time, not the scheduled deadline.
+5. **Scoring:**
+   - T1 is scored against the **first observed print** (our snapshot), falling back to FinMind only if we never saw it. Revisions are not scored.
+   - The void check compares full timestamps.
+   - FinMind's date-only `create_time` counts as public if it falls on or before the commit date.
+6. **Timestamps:** a failed `ots stamp` now fails the run. CI still pushes the file, so the deadline isn't missed, and the job shows red.
+7. **Scope of the null:** the claim is "these supplier specifications did not improve on guidance-based forecasts over 11 explored quarters", not "supplier data adds nothing". The supplier-implied model (7.4%) is worse even than the raw guide midpoint (5.5%). Likely reasons, untested:
+   - non-NVIDIA revenue in the composite;
+   - overlapping revenue along the chain;
+   - timing mismatch between supplier shipments and NVIDIA recognition.
+
+   The historical NVDA evaluation is horizon-conditioned on today's data vintage, not a true point-in-time replay.

@@ -57,6 +57,8 @@ def baseline_call(releases: list[dict], as_of: datetime) -> dict:
 # ---------- Amendment 1 (PREREG.md): v2/v3 supplier-signal calls ----------
 
 TRAILING_BEATS = 4  # B-t4: median of the last 4 beats
+WEEKS = {"FY27Q4": 14}  # 53-week fiscal year; every other quarter is 13 weeks
+FINAL_CUTOFF_DAY = 15   # v3 must be written by the 15th of the month after the quarter (NVIDIA has never reported before the 16th)
 MIN_ERRORS = 8      # minimum historical errors before an empirical interval is reported
 
 
@@ -96,13 +98,16 @@ def supplier_months_known(target: str, supplier: dict[str, dict[str, float]]) ->
 def _components(target: str, prior_rev: float, guide: float, prior_beats: list[float],
                 supplier: dict[str, dict[str, float]], fx: dict[str, float], h: int) -> dict:
     """Log-point forecasts of each method for `target`, from inputs known at the call time."""
+    # Medians are taken on percentage beats, exactly as v1's baseline_call does.
+    pct = [math.exp(x) - 1 for x in prior_beats]
     out = {"guide_mid": math.log(guide),
-           "b_exp": math.log(guide) + statistics.median(prior_beats),
-           "b_t4": math.log(guide) + statistics.median(prior_beats[-TRAILING_BEATS:])}
+           "b_exp": math.log(guide) + math.log1p(statistics.median(pct)),
+           "b_t4": math.log(guide) + math.log1p(statistics.median(pct[-TRAILING_BEATS:]))}
     if h:
         usd = lambda ms: sum(s[m] / fx[m] for s in supplier.values() for m in ms)  # noqa: E731
         cur, prev = fq_months(target)[:h], fq_months(prev_fq(target))[:h]
-        out["supplier"] = math.log(prior_rev) + math.log(usd(cur) / usd(prev))
+        weeks = WEEKS.get(target, 13) / WEEKS.get(prev_fq(target), 13)  # calendar months don't see the extra week
+        out["supplier"] = math.log(prior_rev) + math.log(usd(cur) / usd(prev)) + math.log(weeks)
         out["blend50"] = (out["b_t4"] + out["supplier"]) / 2
     return out
 
@@ -155,6 +160,11 @@ def supplier_call(releases: list[dict], supplier_rows: dict[str, list[dict]], fx
     h = supplier_months_known(target, sup)
     if final and h < 3:
         raise ValueError(f"final call needs all 3 months of {target} from every composite supplier; have {h}")
+    if final:
+        y_, m_ = map(int, fq_months(target)[-1].split("-"))
+        y_, m_ = (y_ + 1, 1) if m_ == 12 else (y_, m_ + 1)
+        if (as_of.year, as_of.month, as_of.day) > (y_, m_, FINAL_CUTOFF_DAY):
+            raise ValueError(f"past the final-call cutoff {y_:04d}-{m_:02d}-{FINAL_CUTOFF_DAY}; no v3 for {target}")
     if h and not all(m in fx_known for m in fq_months(target)[:h]):
         h = 0  # FX not yet available for those months: no supplier component
     prior = [math.log(1 + b["beat_pct"]) for b in _ai_beats(known)]
