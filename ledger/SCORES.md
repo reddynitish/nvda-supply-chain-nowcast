@@ -5,19 +5,19 @@ Error = log(forecast / actual), shown in %. VOID = the print was public before t
 | Cycle | Company | Forecast (B TWD) | Actual (B TWD) | Model err % | Last-month err % | Seasonal-naive err % | In 80% band | Status |
 |---|---|---|---|---|---|---|---|---|
 | 2026-11 | TSMC | 560.9 | pending | | | | | pending |
-| 2026-11 | Quanta | 383.8 | pending | | | | | pending |
-| 2026-11 | Wiwynn | 167.9 | pending | | | | | pending |
-| 2026-11 | Wistron | 500.4 | pending | | | | | pending |
-| 2026-11 | Gigabyte | 67.5 | pending | | | | | pending |
-| 2026-11 | Inventec | 78.6 | pending | | | | | pending |
+| 2026-11 | Quanta | 383.8 | 370.2 | +3.6 | -4.7 | -65.2 | yes | scored |
+| 2026-11 | Wiwynn | 167.9 | 171.6 | -2.2 | -3.8 | -57.1 | yes | scored |
+| 2026-11 | Wistron | 500.4 | 560.9 | -11.4 | -33.2 | -69.2 | yes | scored |
+| 2026-11 | Gigabyte | 67.5 | 63.0 | +7.0 | +6.3 | -71.7 | yes | scored |
+| 2026-11 | Inventec | 78.6 | 85.1 | -7.9 | -6.3 | -49.0 | yes | scored |
 | 2026-11 | Hon Hai | 1262.9 | 1260.8 | +0.2 | +3.5 | -40.1 | yes | scored |
 
 ## Running mean absolute error (scored forecasts only)
 
-- seasonal_naive: 40.1% (n=1)
-- last_month: 3.5% (n=1)
-- sn_mom3: 3.1% (n=1)
-- blend: 0.2% (n=1)
+- seasonal_naive: 58.7% (n=6)
+- last_month: 9.6% (n=6)
+- sn_mom3: 7.2% (n=6)
+- blend: 5.4% (n=6)
 
 ## NVIDIA calls
 
